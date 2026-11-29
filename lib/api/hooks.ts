@@ -27,7 +27,7 @@ export const useAccounts = () => useQuery({ queryKey: qk.accounts, queryFn: asyn
 export const useCategories = () => useQuery({ queryKey: qk.categories, queryFn: async () => (await call(client.GET("/categories"))).data, staleTime: 60_000 });
 export const useCurrencies = () => useQuery({ queryKey: qk.currencies, queryFn: async () => (await call(client.GET("/currencies"))).data, staleTime: 3600_000 });
 
-export interface TxFilter { from?: string; to?: string; accountId?: string; kind?: "income" | "expense" | ""; q?: string; tagId?: string }
+export interface TxFilter { from?: string; to?: string; accountId?: string; kind?: "income" | "expense" | ""; q?: string; tagId?: string; sort?: "date_desc" | "date_asc" | "amount_desc" | "amount_asc" }
 /** Empty-string filters mean "not set" in the UI; the API wants them absent. */
 const clean = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== "" && v !== undefined)) as { [K in keyof T]?: Exclude<T[K], ""> };
 
@@ -60,6 +60,9 @@ export const useAssetPrices = (id: string) => useQuery({ queryKey: ["investments
 export const invalidateInvestments = (qc: QueryClient) => qc.invalidateQueries({ queryKey: ["investments"] });
 
 /** Ledger writes change balances, insights and budget progress, so refresh all of them together. */
+/** Income, expense and net of what a filter matches (same filter as the list, order doesn't matter). */
+export const useTransactionSummary = (f: Omit<TxFilter, "sort">) =>
+  useQuery({ ...keep, queryKey: ["transactions", "summary", f] as const, staleTime: 15_000, queryFn: async () => (await call(client.GET("/transactions/summary", { params: { query: clean(f) } }))).data });
 export const invalidateLedger = (qc: QueryClient) => Promise.all(["transactions", "accounts", "insights", "budgets"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
 export const invalidateBudgets = (qc: QueryClient) => qc.invalidateQueries({ queryKey: ["budgets"] });
 export const invalidateRecurring = (qc: QueryClient) => qc.invalidateQueries({ queryKey: ["recurring"] });

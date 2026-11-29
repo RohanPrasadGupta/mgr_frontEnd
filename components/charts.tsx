@@ -248,3 +248,57 @@ function Legend({ items }: { items: { label: string; className: string }[] }) {
 }
 
 export { compact };
+
+export interface RankedItem { label: string; icon?: string | null; value: number }
+/**
+ * Horizontal ranked bars ("Top expense categories"): one coloured bar per item, biggest first, its amount at the
+ * bar's end, an amount axis below, and the rank + amount on hover/tap. Plain HTML so labels wrap and stay crisp.
+ */
+export function RankedBars({ items, colors, format, axis, axisLabel, valueLabel, ariaLabel, limit = 10 }: {
+  items: RankedItem[]; colors: string[]; format: (v: number) => string; axis: (v: number) => string; axisLabel: string; valueLabel: string; ariaLabel: string; limit?: number;
+}) {
+  const [active, setActive] = useState<number | null>(null);
+  const rows = [...items].filter((i) => i.value > 0).sort((a, b) => b.value - a.value).slice(0, limit);
+  if (rows.length === 0) return <NoData />;
+  const r = niceRange(0, rows[0]!.value, 5);
+  const ticks = ticksFor(0, r.max, r.step);
+  const pct = (v: number) => (v / r.max) * 100;
+  return (
+    <figure aria-label={ariaLabel} className="relative">
+      <div className="grid grid-cols-[minmax(5rem,11rem)_minmax(0,1fr)] items-center gap-x-3">
+        {rows.map((row, i) => (
+          <div key={`${row.label}:${i}`} className="contents">
+            <div className="truncate py-1.5 text-right text-sm" title={row.label}>{row.icon ? `${row.icon} ` : ""}{row.label}</div>
+            <div className="relative py-1.5" onPointerEnter={() => setActive(i)} onPointerLeave={() => setActive(null)} onPointerDown={() => setActive(i)}
+              onFocus={() => setActive(i)} onBlur={() => setActive(null)} tabIndex={0} aria-label={`#${i + 1} ${row.label}: ${format(row.value)}`}>
+              {/* grid lines */}
+              <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 right-0">
+                {ticks.map((t) => <span key={t} className="absolute inset-y-0 border-l border-border/70" style={{ left: `${pct(t)}%` }} />)}
+              </div>
+              {/* the bar is to the axis' scale; its amount sits just past its end, or inside it near the right edge */}
+              <div className="relative h-4">
+                <span className={cx("bar-fill absolute inset-y-0 left-0 block min-w-1 rounded-full transition-[filter]", active === i && "brightness-125")} style={{ width: `${pct(row.value)}%`, background: colors[i % colors.length] }} />
+                <span className={cx("absolute inset-y-0 flex items-center whitespace-nowrap text-xs font-semibold tabular-nums", pct(row.value) > 72 ? "text-white [text-shadow:0_1px_2px_rgba(0,0,0,.45)]" : "text-fg")}
+                  style={pct(row.value) > 72 ? { right: `calc(${100 - pct(row.value)}% + 8px)` } : { left: `calc(${pct(row.value)}% + 6px)` }}>{format(row.value)}</span>
+              </div>
+              {active === i && (
+                <div aria-hidden className="pointer-events-none absolute z-10 rounded-xl border border-border bg-card/95 px-3 py-2 text-xs shadow-lg backdrop-blur"
+                  style={{ left: `min(${pct(row.value)}%, calc(100% - 10rem))`, top: "100%" }}>
+                  <div className="flex items-center gap-2 whitespace-nowrap tabular-nums"><span className="size-2 rounded-full" style={{ background: colors[i % colors.length] }} /><span className="text-muted">{valueLabel}:</span><span className="font-semibold text-fg">{format(row.value)}</span></div>
+                  <div className="mt-0.5 text-muted">Rank #{i + 1}{rows.length > 0 ? ` of ${rows.length}` : ""}</div>
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+        {/* amount axis */}
+        <div />
+        <div aria-hidden className="relative mt-1 h-5 text-[11px] text-muted tabular-nums">
+          {ticks.map((t, k) => <span key={t} className={cx("absolute -translate-x-1/2", k === ticks.length - 1 && "-translate-x-full", k === 0 && "translate-x-0")} style={{ left: `${pct(t)}%` }}>{axis(t)}</span>)}
+        </div>
+        <div />
+        <div aria-hidden className="text-center text-xs text-muted">{axisLabel}</div>
+      </div>
+    </figure>
+  );
+}

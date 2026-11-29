@@ -167,6 +167,19 @@ const report: Report = {
   budgets: [{ id: "b1", categoryName: "Food", amountMinor: 30_000, spentMinor: 40_000, pct: 133, state: "over" }],
 };
 describe("ReportsView", () => {
+  it("ranks the top expense and income categories as bars, with icons, amounts and the rank on hover", async () => {
+    mockFetch({ ...baseRoutes, "GET /reports": { data: report } });
+    renderWithClient(<ReportsView />);
+    const top = await screen.findByRole("figure", { name: /Top expense categories/ });
+    const bars = within(top).getAllByLabelText(/^#\d /);
+    expect(bars.map((b) => b.getAttribute("aria-label")!.replace(/\u00a0/g, " "))).toEqual(["#1 =cmd|' /C calc'!A0: THB 400.00", "#2 Uncategorised: THB 200.00"]); // biggest first
+    expect(top).toHaveTextContent("Amount (THB)");
+    await userEvent.hover(bars[1]!);
+    expect(top).toHaveTextContent(/Expense:\s*THB 200\.00/);
+    expect(top).toHaveTextContent("Rank #2 of 2");
+    const income = screen.getByRole("figure", { name: /Top income categories/ });
+    expect(within(income).getAllByLabelText(/^#\d /)).toHaveLength(1);
+  });
   it("renders totals with change vs previous period, categories, top expenses and budgets", async () => {
     mockFetch({ ...baseRoutes, "GET /reports": { data: report } });
     renderWithClient(<ReportsView />);

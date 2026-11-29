@@ -2,12 +2,14 @@
 import DownloadRounded from "@mui/icons-material/DownloadRounded";
 import PrintRounded from "@mui/icons-material/PrintRounded";
 import { useMemo, useState } from "react";
-import { useReport } from "@/lib/api/hooks";
+import { useCategories, useReport } from "@/lib/api/hooks";
 import type { Report } from "@/lib/api/types";
 import { compact, toSlices } from "@/lib/chart-utils";
 import { formatDate } from "@/lib/dates";
 import { formatMoney, toMajor } from "@/lib/money";
-import { DonutChart, GroupedBarChart } from "./charts";
+import TrendingDown from "@mui/icons-material/TrendingDown";
+import TrendingUp from "@mui/icons-material/TrendingUp";
+import { DonutChart, GroupedBarChart, RankedBars } from "./charts";
 import { MonthPicker } from "./month-picker";
 import { Button, Card, Empty, ErrorNote, PageSkeleton, Segmented, cx } from "./ui";
 
@@ -80,6 +82,9 @@ function ReportBody({ r }: { r: Report }) {
   const fmt = (v: number) => formatMoney(v, r.baseCurrency);
   const axis = (v: number) => compact(toMajor(v, r.baseCurrency));
   const slices = useMemo(() => toSlices(r.expenseByCategory.map((c) => ({ label: c.name, value: c.totalMinor })), PALETTE), [r]);
+  const categories = useCategories();
+  const icon = (id: string | null) => (id ? categories.data?.find((c) => c.id === id)?.icon ?? null : null);
+  const ranked = (rows: Report["expenseByCategory"]) => rows.map((c) => ({ label: c.name, icon: icon(c.categoryId), value: c.totalMinor }));
   if (r.transactionCount === 0 && r.previous.incomeMinor === 0 && r.previous.expenseMinor === 0) return <Empty>No income or expenses in {r.label}.</Empty>;
   return (
     <div className="space-y-4">
@@ -100,6 +105,9 @@ function ReportBody({ r }: { r: Report }) {
           <DonutChart slices={slices} centerLabel="Expenses" centerValue={fmt(r.expenseMinor)} format={fmt} ariaLabel={`Expenses by category for ${r.label}`} />
         </Card>
       </div>
+
+      <TopCategories kind="expense" items={ranked(r.expenseByCategory)} fmt={fmt} axis={axis} currency={r.baseCurrency} />
+      <TopCategories kind="income" items={ranked(r.incomeByCategory)} fmt={fmt} axis={axis} currency={r.baseCurrency} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <CategoryTable compare={r.period !== "all"} title="Expenses by category" rows={r.expenseByCategory} fmt={fmt} upIsBad />
@@ -140,6 +148,26 @@ function ReportBody({ r }: { r: Report }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** "Top expense / income categories": the period's categories ranked by amount as coloured bars (top 10). */
+function TopCategories({ kind, items, fmt, axis, currency }: { kind: "expense" | "income"; items: { label: string; icon: string | null; value: number }[]; fmt: (v: number) => string; axis: (v: number) => string; currency: string }) {
+  const expense = kind === "expense";
+  const title = expense ? "Top expense categories" : "Top income categories";
+  return (
+    <Card className="min-w-0">
+      <div className="mb-3 flex items-center gap-3">
+        <span aria-hidden className={cx("grid size-9 shrink-0 place-items-center rounded-full", expense ? "bg-expense/15 text-expense" : "bg-income/15 text-income")}>
+          {expense ? <TrendingDown fontSize="small" /> : <TrendingUp fontSize="small" />}
+        </span>
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold">{title}</h2>
+          <p className="text-xs text-muted">Ranked by total amount for this period{items.length > 10 ? " · top 10" : ""}.</p>
+        </div>
+      </div>
+      <RankedBars items={items} colors={PALETTE} format={fmt} axis={axis} axisLabel={`Amount (${currency})`} valueLabel={expense ? "Expense" : "Income"} ariaLabel={`${title}, ranked`} />
+    </Card>
   );
 }
 

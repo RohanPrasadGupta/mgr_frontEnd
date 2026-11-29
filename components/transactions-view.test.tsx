@@ -10,7 +10,39 @@ const t = (o: Partial<Transaction>): Transaction => ({ ...T0, id: "t", accountId
 const page = (data: Transaction[], nextCursor: string | null = null) => ({ data, meta: { nextCursor } });
 const nb = (s: string | null) => (s ?? "").replace(/ /g, " ");
 
+const summary = (o = {}) => ({ data: { baseCurrency: "THB", incomeMinor: 1_002_000, expenseMinor: 1_867_200, netMinor: -865_200, count: 42, ...o } });
+
 describe("TransactionsView", () => {
+  it("shows income, expense and net for the whole month and filters (not just loaded rows)", async () => {
+    const m = mockFetch({ ...baseRoutes, "GET /transactions": page([t({})]), "GET /transactions/summary": summary() });
+    renderWithClient(<TransactionsView />);
+    const totals = await screen.findByRole("region", { name: "Totals" });
+    await waitFor(() => expect(nb(totals.textContent)).toContain("THB 10,020.00"));
+    expect(nb(totals.textContent)).toContain("THB 18,672.00");
+    expect(nb(totals.textContent)).toContain("−THB 8,652.00");
+    expect(totals).toHaveTextContent("42 transactions");
+    await userEvent.click(screen.getByRole("radio", { name: "Expense" }));
+    await waitFor(() => expect(decodeURIComponent(m.urls("/transactions/summary").at(-1)!)).toContain("kind=expense"));
+    expect(totals).toHaveTextContent("filtered");
+  });
+
+  it("sorts by amount through the API and lists the rows ungrouped, each with its date", async () => {
+    const m = mockFetch({ ...baseRoutes, "GET /transactions/summary": summary(),
+      "GET /transactions": ({ url }: { url: URL }) => page(url.searchParams.get("sort") === "amount_desc"
+        ? [t({ id: "b", amountMinor: 50_000, baseAmountMinor: 50_000, occurredOn: "2026-11-03" }), t({ id: "s", amountMinor: 1_000, baseAmountMinor: 1_000, occurredOn: "2026-11-20" })]
+        : [t({})]) });
+    renderWithClient(<TransactionsView />);
+    await screen.findByText(/Fri, Nov 20/);
+    await selectOption(screen.getByLabelText("Sort"), "amount_desc");
+    await screen.findByText(/Biggest first/);
+    expect(m.urls("/transactions").filter((u) => !u.includes("/summary")).at(-1)).toContain("sort=amount_desc");
+    expect(m.urls("/transactions/summary").every((u) => !u.includes("sort="))).toBe(true); // totals don't depend on order
+    expect(screen.queryByText(/Fri, Nov 20/)).not.toBeInTheDocument(); // not grouped by day
+    const rows = screen.getAllByRole("listitem");
+    expect(nb(rows[0]!.textContent)).toMatch(/Nov 3, 2026.*THB 500\.00/);
+    expect(nb(rows[1]!.textContent)).toMatch(/Nov 20, 2026.*THB 10\.00/);
+  });
+
   it("groups by day with income/expense totals in the base currency, and labels transfers", async () => {
     mockFetch({ ...baseRoutes, "GET /transactions": page([
       t({ id: "1", note: "lunch", amountMinor: 12_000, baseAmountMinor: 12_000 }),

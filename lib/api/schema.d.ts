@@ -301,6 +301,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/transactions/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Income, expense and net of the transactions a filter matches */
+        get: operations["getTransactionSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/transactions/{id}": {
         parameters: {
             query?: never;
@@ -2260,6 +2277,13 @@ export interface components {
                 nextCursor: string | null;
             };
         };
+        TransactionSummary: {
+            baseCurrency: string;
+            incomeMinor: number;
+            expenseMinor: number;
+            netMinor: number;
+            count: number;
+        };
         TransferResult: {
             /** Format: uuid */
             transferGroupId: string;
@@ -3139,6 +3163,7 @@ export interface operations {
                 q?: string;
                 minMinor?: number;
                 maxMinor?: number;
+                sort?: "date_desc" | "date_asc" | "amount_desc" | "amount_asc";
                 cursor?: string;
                 limit?: number;
             };
@@ -3204,6 +3229,47 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["Transaction"];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getTransactionSummary: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                accountId?: string;
+                categoryId?: string;
+                tagId?: string;
+                kind?: "income" | "expense" | "transfer_out" | "transfer_in";
+                q?: string;
+                minMinor?: number;
+                maxMinor?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TransactionSummary"];
                     };
                 };
             };
