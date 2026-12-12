@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { areaPath, compact, gaugeAngle, labelStep, niceRange, niceScale, smoothPath, ticksFor, type Slice } from "@/lib/chart-utils";
 import { cx } from "./ui";
 
@@ -7,20 +7,21 @@ import { cx } from "./ui";
  * Hand-rolled SVG charts. They measure their own container and draw at real pixel size, so axis text stays
  * readable on a 320px phone and the plot uses the full width on a 4K monitor (a fixed viewBox would shrink text).
  */
-export function useChartWidth(fallback = 560): [React.RefObject<HTMLDivElement | null>, number] {
-  const ref = useRef<HTMLDivElement | null>(null);
+export function useChartWidth(fallback = 560): [(el: HTMLDivElement | null) => void, number] {
+  // the element is state, not a ref: a chart swaps to <NoData> and back, and the new <div> has to be measured again
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
   const [w, setW] = useState(fallback);
   useEffect(() => {
-    const el = ref.current;
     if (!el) return;
-    const read = () => setW(Math.max(160, Math.floor(el.getBoundingClientRect().width)));
+    // a removed or hidden element measures 0: keep the last real width
+    const read = () => { const width = el.getBoundingClientRect().width; if (width > 0) setW(Math.max(160, Math.floor(width))); };
     read();
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(read);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
-  return [ref, w];
+  }, [el]);
+  return [setEl, w];
 }
 
 function Caption({ children, hidden }: { children: ReactNode; hidden?: boolean }) {
