@@ -27,7 +27,7 @@ export const useAccounts = () => useQuery({ queryKey: qk.accounts, queryFn: asyn
 export const useCategories = () => useQuery({ queryKey: qk.categories, queryFn: async () => (await call(client.GET("/categories"))).data, staleTime: 60_000 });
 export const useCurrencies = () => useQuery({ queryKey: qk.currencies, queryFn: async () => (await call(client.GET("/currencies"))).data, staleTime: 3600_000 });
 
-export interface TxFilter { from?: string; to?: string; accountId?: string; kind?: "income" | "expense" | ""; q?: string; tagId?: string; sort?: "date_desc" | "date_asc" | "amount_desc" | "amount_asc" }
+export interface TxFilter { from?: string; to?: string; accountId?: string; categoryId?: string; kind?: "income" | "expense" | ""; q?: string; tagId?: string; sort?: "date_desc" | "date_asc" | "amount_desc" | "amount_asc" }
 /** Empty-string filters mean "not set" in the UI; the API wants them absent. */
 const clean = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== "" && v !== undefined)) as { [K in keyof T]?: Exclude<T[K], ""> };
 

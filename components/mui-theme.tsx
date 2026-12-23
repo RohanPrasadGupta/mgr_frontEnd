@@ -104,7 +104,8 @@ const theme = createTheme({
       MuiClock: { styleOverrides: { clock: { backgroundColor: "var(--bg)" }, pin: { backgroundColor: "var(--primary)" } } },
       MuiClockNumber: { styleOverrides: { root: { color: "var(--fg)", "&.Mui-selected": { color: "var(--primary-fg)" } } } },
       MuiClockPointer: { styleOverrides: { root: { backgroundColor: "var(--primary)" }, thumb: { backgroundColor: "var(--primary-fg)", borderColor: "var(--primary)" } } },
-      MuiDialogActions: { styleOverrides: { root: { "& .MuiButton-root": { color: "var(--primary)" } } } },
+      // text buttons only: a filled button keeps its own label colour, or it would be primary on primary
+      MuiDialogActions: { styleOverrides: { root: { "& .MuiButton-text": { color: "var(--primary)" } } } },
       MuiInputAdornment: { styleOverrides: { root: { color: "var(--muted)", "& .MuiIconButton-root": { color: "var(--muted)" } } } },
       MuiDivider: { styleOverrides: { root: { borderColor: "var(--border)" } } },
     } as Record<string, unknown>),

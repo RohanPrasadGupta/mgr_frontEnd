@@ -283,6 +283,23 @@ export interface paths {
         patch: operations["updateCategory"];
         trace?: never;
     };
+    "/categories/{id}/move-transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move every transaction of a category to another category of the same kind */
+        post: operations["moveCategoryTransactions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/transactions": {
         parameters: {
             query?: never;
@@ -1781,6 +1798,13 @@ export interface components {
             }[];
             created: string[];
         };
+        CategoryMoveResult: {
+            /** Format: uuid */
+            fromCategoryId: string;
+            /** Format: uuid */
+            toCategoryId: string;
+            moved: number;
+        };
         Currency: {
             code: string;
             name: string;
@@ -3151,6 +3175,46 @@ export interface operations {
             };
         };
     };
+    moveCategoryTransactions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    toCategoryId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CategoryMoveResult"];
+                    };
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     listTransactions: {
         parameters: {
             query?: {
@@ -3413,6 +3477,8 @@ export interface operations {
                     occurredAt?: string;
                     note?: string;
                     fxRate?: number;
+                    /** Format: uuid */
+                    clientId?: string;
                 };
             };
         };
